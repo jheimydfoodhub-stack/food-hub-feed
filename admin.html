@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808"><title>Food Hub Feed · Administración</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#17171b;--line:#303039;--orange:#ff9b35;--muted:#aaaab4;--green:#34d399;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#392014 0,transparent 34%),var(--bg);color:#fff;font:15px system-ui,-apple-system,sans-serif}
+main{max-width:1050px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(26px,5vw,38px)}.accent{color:var(--orange)}p{color:var(--muted);line-height:1.5}
+.panel{background:#17171beF;border:1px solid var(--line);border-radius:20px;padding:22px;margin:20px 0}
+input,button{font:inherit;border-radius:12px;padding:12px 14px}input{display:block;width:100%;margin:9px 0 14px;background:#0e0e12;border:1px solid #41414a;color:white}
+button{border:0;cursor:pointer;font-weight:700}.primary{background:linear-gradient(90deg,#ff641f,#ffb33d);color:white}.secondary{background:#2a2a32;color:white;border:1px solid #444}.danger{background:#4a2024;color:#ffb9b9;border:1px solid #88434a}
+#login{max-width:430px;margin:55px auto}.hidden{display:none!important}.status{min-height:22px;color:var(--orange);white-space:pre-wrap}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.item{background:#101014;border:1px solid var(--line);border-radius:16px;overflow:hidden}.item img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#050505}.meta{padding:14px}.meta strong{color:var(--orange)}.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}.small{font-size:12px;color:var(--muted)}
+@media(max-width:520px){main{padding:18px 12px}.panel{padding:16px}.actions{flex-direction:column}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>Food Hub <span class="accent">Admin</span></h1><p>Moderación privada de publicaciones pendientes.</p></div><button id="logout" class="secondary hidden">Cerrar sesión</button></header>
+<section id="login" class="panel"><h2>Iniciar sesión</h2><p>Acceso exclusivo para administradores autorizados.</p>
+<form id="loginForm"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required value="jheimydfoodhub@gmail.com"></label>
+<label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Entrar</button></form><div id="loginStatus" class="status" role="status"></div></section>
+<section id="dashboard" class="hidden"><div class="panel top"><div><h2 style="margin:0">Fotos pendientes</h2><p id="summary">Cargando…</p></div><button id="refresh" class="secondary">Actualizar</button></div>
+<div id="dashStatus" class="status" role="status"></div><div id="items" class="list"></div></section>
+<p class="small">Food Hub Feed · Las decisiones de aprobación se validan en Supabase; la interfaz no contiene credenciales administrativas.</p>
+</main>
+<script>
+(() => {
+ const URL='https://izaafhiywfefoavpgasv.supabase.co';
+ const KEY='sb_publishable_QrhnEGlVeSNvidhw5oTXUQ_cRZK81xe';
+ const client=window.supabase.createClient(URL,KEY);
+ const $=id=>document.getElementById(id);
+ let currentSession=null,refreshInterval=null;
+ const setStatus=(id,msg)=>$(id).textContent=msg||'';
+ function showDashboard(on){$('login').classList.toggle('hidden',on);$('dashboard').classList.toggle('hidden',!on);$('logout').classList.toggle('hidden',!on)}
+ async function adminCall(payload){
+   const {data:{session}}=await client.auth.getSession();
+   if(!session?.access_token)throw new Error('Tu sesión expiró. Inicia sesión otra vez.');
+   const response=await fetch(URL+'/functions/v1/admin-moderate',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify(payload)});
+   const data=await response.json().catch(()=>({error:'Respuesta inválida del servidor'}));
+   if(!response.ok)throw new Error(data.error||'No se pudo completar la operación.');
+   return data;
+ }
+ async function loadPending(){
+   setStatus('dashStatus','Consultando publicaciones pendientes…');
+   try{
+     const data=await adminCall({action:'list'});
+     const list=$('items');list.replaceChildren();
+     $('summary').textContent=data.items.length+' publicación(es) pendiente(s)';
+     if(!data.items.length){const p=document.createElement('p');p.textContent='No hay fotografías pendientes.';list.append(p)}
+     for(const row of data.items){
+       const card=document.createElement('article');card.className='item';
+       const img=document.createElement('img');img.src=row.photo_url;img.alt='Foto enviada por @'+row.instagram;img.loading='lazy';
+       const meta=document.createElement('div');meta.className='meta';
+       const ig=document.createElement('strong');ig.textContent='@'+row.instagram;
+       const date=document.createElement('p');date.className='small';date.textContent='Recibida: '+new Date(row.created_at).toLocaleString();
+       const reason=document.createElement('p');reason.className='small';reason.textContent=row.moderation_reason||'Pendiente de revisión';
+       const actions=document.createElement('div');actions.className='actions';
+       const approve=document.createElement('button');approve.className='primary';approve.textContent='Aprobar';
+       const reject=document.createElement('button');reject.className='danger';reject.textContent='Rechazar';
+       approve.addEventListener('click',()=>moderate(row.id,'approve',approve,reject));
+       reject.addEventListener('click',()=>moderate(row.id,'reject',approve,reject));
+       actions.append(approve,reject);meta.append(ig,date,reason,actions);card.append(img,meta);list.append(card);
+     }
+     setStatus('dashStatus','Lista actualizada.');
+   }catch(err){setStatus('dashStatus',err.message)}
+ }
+ async function moderate(id,action,a,b){
+   if(action==='reject'&&!confirm('¿Rechazar esta fotografía? La imagen quedará registrada como rechazada y no aparecerá en el feed.'))return;
+   a.disabled=b.disabled=true;setStatus('dashStatus',action==='approve'?'Aprobando…':'Rechazando…');
+   try{await adminCall({action,id});await loadPending()}
+   catch(err){setStatus('dashStatus',err.message);a.disabled=b.disabled=false}
+ }
+ $('loginForm').addEventListener('submit',async e=>{
+   e.preventDefault();const button=e.submitter;button.disabled=true;setStatus('loginStatus','Verificando acceso…');
+   try{
+     const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+     if(error)throw error;currentSession=data.session;showDashboard(true);await loadPending();
+     if(refreshInterval)clearInterval(refreshInterval);refreshInterval=setInterval(loadPending,20000);
+   }catch(err){setStatus('loginStatus',err.message||'No se pudo iniciar sesión.')}
+   finally{button.disabled=false}
+ });
+ $('refresh').addEventListener('click',loadPending);
+ $('logout').addEventListener('click',async()=>{if(refreshInterval)clearInterval(refreshInterval);await client.auth.signOut();currentSession=null;showDashboard(false);$('password').value='';setStatus('loginStatus','Sesión cerrada.')});
+ client.auth.getSession().then(async({data})=>{if(data.session){currentSession=data.session;showDashboard(true);await loadPending();refreshInterval=setInterval(loadPending,20000)}});
+})();
+</script></body></html>
