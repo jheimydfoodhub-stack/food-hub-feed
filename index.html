@@ -1461,7 +1461,7 @@
 
     clearPhotoBtn?.addEventListener('click', resetPhotoSelection);
 
-    // Envío del formulario principal
+    /* Vista previa privada local */ let privatePreviewUrl = null; let privatePreviewTimer = null; function hidePrivatePreview() {   clearTimeout(privatePreviewTimer);   const el = document.getElementById('privatePreview');   if (el) el.remove();   if (privatePreviewUrl) { URL.revokeObjectURL(privatePreviewUrl); privatePreviewUrl = null; } } function showPrivatePreview(handle) {   hidePrivatePreview();   if (!processedBlob) return;   privatePreviewUrl = URL.createObjectURL(processedBlob.blob);   const box = document.createElement('div');   box.id = 'privatePreview';   box.setAttribute('aria-live', 'polite');   box.style.cssText = 'display:flex;gap:14px;align-items:center;margin-top:16px;padding:14px;border:1px dashed rgba(252,186,66,.65);border-radius:18px;background:rgba(252,186,66,.08)';   const img = document.createElement('img');   img.src = privatePreviewUrl;   img.alt = 'Vista previa privada de tu foto';   img.style.cssText = 'width:84px;height:84px;object-fit:cover;border-radius:14px;flex:0 0 auto';   const text = document.createElement('div');   const title = document.createElement('strong');   title.textContent = '🔒 Vista previa privada @' + handle;   title.style.cssText = 'display:block;margin-bottom:4px';   const status = document.createElement('span');   status.id = 'privatePreviewStatus';   status.textContent = 'Solo tú ves esta foto en tu pantalla. Gemini la está verificando…';   status.style.cssText = 'color:var(--muted);font-size:14px;line-height:1.45';   text.append(title, status);   box.append(img, text);   const card = document.querySelector('.upload-card');   if (card) { card.appendChild(box); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } function updatePrivatePreview(message, autoHide) {   const status = document.getElementById('privatePreviewStatus');   if (status) status.textContent = message;   if (autoHide) { clearTimeout(privatePreviewTimer); privatePreviewTimer = setTimeout(hidePrivatePreview, 6000); } }  // Envío del formulario principal
     document.getElementById('f')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = document.getElementById('submitBtn');
@@ -1505,7 +1505,7 @@
       }
 
       submitBtn.disabled = true;
-      setStatus(formStatus, 'Subiendo tu foto...', 'info');
+      showPrivatePreview(igHandle); setStatus(formStatus, 'Gemini está verificando tu foto. Vista previa privada solo para ti...', 'info');
 
       try {
         const ext = processedBlob.ext || 'webp';
@@ -1531,7 +1531,7 @@
         const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
         // 2. Insertar perfil en tabla profiles (email/phone quedan privados vía RLS)
-        const { error: insertErr } = await supabaseClient.functions.invoke('submit-profile', {
+        const { data: submitData, error: insertErr } = await supabaseClient.functions.invoke('submit-profile', {
           body: {
             instagram: igHandle,
             photo_url: photoUrl,
@@ -1544,11 +1544,11 @@
 
         e.target.reset();
         resetPhotoSelection();
-        setStatus(formStatus, 'Recibimos tu foto. Aparecerá en el feed después de revisión.', 'success');
-        showToast('Tu foto fue enviada para revisión');
+        const approvedNow = submitData?.status === 'approved'; if (approvedNow) { updatePrivatePreview('✅ Aprobada por Gemini. Ya está en el feed público.', true); setStatus(formStatus, '¡Foto aprobada! Ya aparece en el feed público.', 'success'); } else { hidePrivatePreview(); setStatus(formStatus, 'Tu foto no fue aprobada automáticamente: quedó oculta del feed público y pasó a revisión. Te avisaremos si se aprueba.', 'error'); }
+        showToast(approvedNow ? '¡Foto aprobada y publicada!' : 'Foto oculta: no aprobada automáticamente');
         await loadFeed();
       } catch (err) {
-        console.error('Error publicando perfil:', err);
+        hidePrivatePreview(); console.error('Error publicando perfil:', err);
         setStatus(formStatus, err.message || 'No se pudo publicar tu foto. Intenta de nuevo.', 'error');
       } finally {
         submitBtn.disabled = false;
