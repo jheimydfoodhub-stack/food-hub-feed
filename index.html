@@ -768,7 +768,7 @@
       <div class="hero-copy">
         <h1>Food Hub <span class="orange">Feed</span></h1>
         <div class="subtitle">(Red Social Local) <a class="orange" href="https://www.instagram.com/foodhubrd/" target="_blank" rel="noopener noreferrer" aria-label="Abrir FoodHubRD en Instagram">@FoodHubRD</a></div>
-        <p class="tagline">Sal featured en nuestra popular red social</p>
+        <p class="tagline">Sé featured en nuestra popular red social</p>
       </div>
       <div class="hero-actions">
         <button type="button" id="installBtn" class="glass-btn">Descarga el acceso directo a nuestra app</button>
@@ -1238,42 +1238,64 @@
       }
     }
 
-    // Incrementar Like mediante RPC increment_like(p_id)
-    async function handleLike(profileId, buttonEl) {
+    // Incrementar Like mediante RPC increment_like(p_id), sin bloquear reintentos fallidos.
+    async function handleLike(profileId) {
       if (IS_TV_MODE) return;
-      const likedSet = getLikedSet();
-      if (likedSet.has(String(profileId))) {
+      const id = String(profileId);
+      if (getLikedSet().has(id)) {
         showToast('Ya le diste Like a este perfil ❤️');
         return;
       }
 
-      markLiked(profileId);
-      // Actualización optimista sincronizada en ambas columnas
-      document.querySelectorAll(`[data-like-id="${CSS.escape(String(profileId))}"]`).forEach(btn => {
+      const buttons = Array.from(document.querySelectorAll(`[data-like-id="${CSS.escape(id)}"]`));
+      if (buttons.some(btn => btn.dataset.liking === '1')) return;
+
+      // Bloquear dobles clics mientras se confirma el Like.
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        btn.dataset.liking = '1';
         btn.classList.add('liked');
         btn.setAttribute('aria-pressed', 'true');
         const heart = btn.querySelector('span[aria-hidden="true"]');
-        const cnt = btn.querySelector('.like-count');
+        const count = btn.querySelector('.like-count');
         if (heart) heart.textContent = '❤️';
-        if (cnt) cnt.textContent = String((Number(cnt.textContent) || 0) + 1);
+        if (count) count.textContent = String((Number(count.textContent) || 0) + 1);
       });
 
-      if (!supabaseClient) {
-        const match = DEMO_PROFILES.find(p => String(p.id) === String(profileId));
-        if (match) match.likes += 1;
-        lastRecentSignature = '';
-        lastTopSignature = '';
-        await loadFeed();
-        return;
-      }
-
       try {
+        if (!supabaseClient) {
+          markLiked(id);
+          const match = DEMO_PROFILES.find(p => String(p.id) === id);
+          if (match) match.likes += 1;
+          lastRecentSignature = '';
+          lastTopSignature = '';
+          await loadFeed();
+          return;
+        }
+
         const { error } = await supabaseClient.rpc('increment_like', { p_id: profileId });
         if (error) throw error;
+
+        // Guardar el Like localmente solo después de que Supabase lo confirme.
+        markLiked(id);
         await loadFeed();
       } catch (err) {
         console.error('Error en increment_like:', err);
-        showToast('No se pudo guardar tu Like en este momento.');
+        // Revertir la actualización optimista y permitir volver a intentarlo.
+        buttons.forEach(btn => {
+          btn.classList.remove('liked');
+          btn.setAttribute('aria-pressed', 'false');
+          const heart = btn.querySelector('span[aria-hidden="true"]');
+          const count = btn.querySelector('.like-count');
+          if (heart) heart.textContent = '🤍';
+          if (count) count.textContent = String(Math.max(0, (Number(count.textContent) || 1) - 1));
+        });
+        showToast('No se pudo guardar tu Like. Puedes intentarlo de nuevo.');
+      } finally {
+        buttons.forEach(btn => {
+          btn.disabled = false;
+          delete btn.dataset.liking;
+        });
       }
     }
 
