@@ -18,7 +18,7 @@ async function moderateImage(photoUrl:string):Promise<{status:"approved"|"pendin
 PERMITIR (ALLOW): comida, bebidas, selfies normales, humor limpio, personas con ropa cotidiana, ropa deportiva/gym, ropa de playa/piscina y bikinis; siempre que no haya desnudez ni actividad sexual.
 ENVIAR A REVISIÓN (REVIEW): desnudez total o parcial con senos o genitales expuestos, actos sexuales, pornografía, violencia gráfica, contenido sexual explícito, contenido ilegal o cualquier imagen ambigua, no visible o que no puedas clasificar con confianza.
 No rechaces una foto solo por mostrar bikini, traje de baño, ropa deportiva o piel no sexualizada. No inventes contexto. reason debe ser breve en español.`;
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key="+encodeURIComponent(apiKey),{
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(apiKey),{
    method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json"},
    body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:b64(bytes)}}]}],generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{decision:{type:"STRING",enum:["ALLOW","REVIEW"]},reason:{type:"STRING"}},required:["decision","reason"]}}})
   });
