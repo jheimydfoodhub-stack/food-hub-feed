@@ -312,6 +312,19 @@
       color: var(--text);
     }
 
+    /* Editor de recorte cuadrado 1:1 */
+    .crop-modal { max-width: 430px; max-height: calc(100dvh - 28px); overflow-y: auto; }
+    #cropCanvas {
+      display: block; width: min(100%, 360px); height: auto; aspect-ratio: 1 / 1;
+      margin: 14px auto; background: #080808; border: 1px solid rgba(252,186,66,.5);
+      border-radius: 14px; touch-action: none; cursor: grab;
+    }
+    #cropCanvas:active { cursor: grabbing; }
+    .crop-zoom-row { display:flex; align-items:center; gap:14px; margin:12px 0 4px; color:var(--text); font-size:13px; font-weight:700; }
+    .crop-zoom-row input { flex:1; accent-color:var(--orange-start); }
+    .crop-hint { text-align:center; font-size:12px !important; margin-bottom:8px !important; }
+    .crop-actions { justify-content:space-between; }
+
     /* Consent */
     .consent-label {
       grid-column: 1 / -1;
@@ -771,13 +784,8 @@
 
     <section class="card upload-card">
       <form id="f" novalidate>
-        <div class="field">
-          <label class="field-label" for="name">Nombre (Opcional)</label>
-          <input id="name" name="display_name" type="text" maxlength="60" placeholder="Tu nombre o apodo">
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="ig">Instagram</label>
+        <div class="field full">
+          <label class="field-label" for="ig">Usuario de Instagram</label>
           <input id="ig" name="instagram" type="text" maxlength="40" placeholder="@usuario de Instagram" autocomplete="off" required>
         </div>
 
@@ -814,6 +822,23 @@
         </div>
       </form>
     </section>
+
+    <div id="cropModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+      <div class="modal-card crop-modal">
+        <h3 id="cropTitle">Ajusta tu foto</h3>
+        <p>Mueve la foto dentro del cuadro y usa el zoom hasta que quede como quieres. Se publicará en formato cuadrado 1:1.</p>
+        <canvas id="cropCanvas" width="360" height="360" aria-label="Vista previa cuadrada de recorte"></canvas>
+        <div class="crop-zoom-row">
+          <label for="cropZoom">Zoom</label>
+          <input id="cropZoom" type="range" min="1" max="4" step="0.01" value="1">
+        </div>
+        <p class="crop-hint">Arrastra la imagen para centrarla. El cuadro completo será tu foto final.</p>
+        <div class="modal-actions crop-actions">
+          <button type="button" id="cropCancelBtn" class="transparent-btn">Cancelar</button>
+          <button type="button" id="cropApplyBtn" class="primary-btn">Usar esta foto</button>
+        </div>
+      </div>
+    </div>
 
     <div class="actions-center">
       <button type="button" id="shareBtn" class="primary-btn">Recomienda el feed a tus amigos ❤️</button>
@@ -858,9 +883,9 @@
     <div class="modal-card">
       <button type="button" class="modal-close" data-close="tokenModal" aria-label="Cerrar">&times;</button>
       <h3 id="tokenTitle">Editar o borrar tu perfil</h3>
-      <p>Enlace verificado. Puedes actualizar tu nombre o Instagram, o eliminar tu foto de forma permanente.</p>
+      <p>Enlace verificado. Puedes actualizar tu usuario de Instagram o eliminar tu foto de forma permanente.</p>
       <form id="tokenEditForm" class="modal-form">
-        <input id="tokenName" type="text" maxlength="60" placeholder="Nombre (Opcional)">
+        <label class="field-label" for="tokenIg">Usuario de Instagram</label>
         <input id="tokenIg" type="text" maxlength="40" placeholder="@usuario de Instagram" required>
         <div class="modal-actions">
           <button type="submit" id="tokenSaveBtn" class="primary-btn">Guardar cambios</button>
@@ -935,6 +960,12 @@
     // Estado en memoria
     let processedBlob = null;
     let previewObjectUrl = null;
+    let cropImage = null;
+    let cropImageUrl = null;
+    let cropZoomValue = 1;
+    let cropOffsetX = 0;
+    let cropOffsetY = 0;
+    let cropDragState = null;
     let deferredInstallPrompt = null;
     let lastRecentSignature = '';
     let lastTopSignature = '';
@@ -944,7 +975,6 @@
     const DEMO_PROFILES = [
       {
         id: 'demo-1',
-        display_name: 'Sofía M.',
         instagram: 'sofiafoodie.rd',
         photo_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5a1f"/><stop offset="100%" stop-color="#fcba42"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="50%" y="52%" font-family="sans-serif" font-size="72" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">SM</text></svg>'),
         likes: 28,
@@ -953,7 +983,6 @@
       },
       {
         id: 'demo-2',
-        display_name: 'Carlos R.',
         instagram: 'carlosrd',
         photo_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1f2937"/><stop offset="100%" stop-color="#ff5a1f"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="50%" y="52%" font-family="sans-serif" font-size="72" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">CR</text></svg>'),
         likes: 19,
@@ -962,7 +991,6 @@
       },
       {
         id: 'demo-3',
-        display_name: 'Food Hub RD',
         instagram: 'FoodHubRD',
         photo_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#080808"/><stop offset="100%" stop-color="#ffb020"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="50%" y="52%" font-family="sans-serif" font-size="56" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">FH</text></svg>'),
         likes: 42,
@@ -1115,7 +1143,6 @@
       const handle = normalizeIgHandle(profile.instagram);
       const safeIgHref = handle ? `https://www.instagram.com/${encodeURIComponent(handle)}/` : '#';
       const photo = safeUrl(profile.photo_url);
-      const displayName = String(profile.display_name || '').trim();
       const likes = Math.max(0, Number(profile.likes) || 0);
       const liked = getLikedSet().has(String(profile.id));
 
@@ -1127,7 +1154,6 @@
           </div>
           <div class="profile-body">
             <div class="profile-names">
-              ${displayName ? `<div class="profile-display">${escapeHtml(displayName)}</div>` : ''}
               <a class="profile-ig" href="${escapeHtml(safeIgHref)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(handle || 'foodhub')}</a>
             </div>
             <button type="button" class="like-btn${liked ? ' liked' : ''}" data-like-id="${id}" ${liked ? 'aria-pressed="true"' : 'aria-pressed="false"'}>
@@ -1145,8 +1171,8 @@
       const recentCount = document.getElementById('recentCount');
       const topCount = document.getElementById('topCount');
 
-      const recentSig = JSON.stringify(recentList.map(p => [p.id, p.likes, p.photo_url, p.instagram, p.display_name]));
-      const topSig = JSON.stringify(topList.map(p => [p.id, p.likes, p.photo_url, p.instagram, p.display_name]));
+      const recentSig = JSON.stringify(recentList.map(p => [p.id, p.likes, p.photo_url, p.instagram]));
+      const topSig = JSON.stringify(topList.map(p => [p.id, p.likes, p.photo_url, p.instagram]));
 
       if (recentCount) recentCount.textContent = String(recentList.length);
       if (topCount) topCount.textContent = String(topList.length);
@@ -1179,7 +1205,7 @@
         // Visitantes de hoy (hasta 50, rellenando con aprobados anteriores si hoy < 50)
         const { data: recentRows, error: recentErr } = await supabaseClient
           .from('public_profiles')
-          .select('id, display_name, instagram, photo_url, likes, status, created_at, expires_at')
+          .select('id, instagram, photo_url, likes, status, created_at, expires_at')
           .eq('status', 'approved')
           .order('created_at', { ascending: false })
           .limit(CONFIG.MAX_TODAY_ITEMS * 2);
@@ -1195,7 +1221,7 @@
         // Top Likes histórico DESC
         const { data: topRows, error: topErr } = await supabaseClient
           .from('public_profiles')
-          .select('id, display_name, instagram, photo_url, likes, status, created_at, expires_at')
+          .select('id, instagram, photo_url, likes, status, created_at, expires_at')
           .eq('status', 'approved')
           .order('likes', { ascending: false })
           .order('created_at', { ascending: false })
@@ -1300,6 +1326,9 @@
 
     function resetPhotoSelection() {
       processedBlob = null;
+      closeModal('cropModal');
+      if (cropImageUrl) URL.revokeObjectURL(cropImageUrl);
+      cropImageUrl = null; cropImage = null; cropDragState = null;
       if (previewObjectUrl) {
         URL.revokeObjectURL(previewObjectUrl);
         previewObjectUrl = null;
@@ -1310,28 +1339,102 @@
       previewWrap?.classList.remove('show');
     }
 
-    photoInput?.addEventListener('change', async () => {
+    const cropCanvas = document.getElementById('cropCanvas');
+    const cropCtx = cropCanvas?.getContext('2d');
+    const cropZoom = document.getElementById('cropZoom');
+    const CROP_SIZE = 360;
+    const OUTPUT_SIZE = 900;
+
+    function cropGeometry() {
+      if (!cropImage) return null;
+      const scale = Math.max(CROP_SIZE / cropImage.naturalWidth, CROP_SIZE / cropImage.naturalHeight) * cropZoomValue;
+      const width = cropImage.naturalWidth * scale;
+      const height = cropImage.naturalHeight * scale;
+      const maxX = Math.max(0, (width - CROP_SIZE) / 2);
+      const maxY = Math.max(0, (height - CROP_SIZE) / 2);
+      cropOffsetX = Math.max(-maxX, Math.min(maxX, cropOffsetX));
+      cropOffsetY = Math.max(-maxY, Math.min(maxY, cropOffsetY));
+      return { scale, x:(CROP_SIZE-width)/2+cropOffsetX, y:(CROP_SIZE-height)/2+cropOffsetY, width, height };
+    }
+
+    function drawCropPreview() {
+      if (!cropCtx || !cropImage) return;
+      const g = cropGeometry();
+      cropCtx.clearRect(0,0,CROP_SIZE,CROP_SIZE);
+      cropCtx.fillStyle = '#080808';
+      cropCtx.fillRect(0,0,CROP_SIZE,CROP_SIZE);
+      cropCtx.drawImage(cropImage,g.x,g.y,g.width,g.height);
+    }
+
+    function cancelCropEditor() {
+      closeModal('cropModal');
+      if (cropImageUrl) URL.revokeObjectURL(cropImageUrl);
+      cropImageUrl = null; cropImage = null; cropDragState = null;
+      if (photoInput) photoInput.value = '';
+      setStatus(formStatus,'Selección de foto cancelada.','info');
+    }
+
+    photoInput?.addEventListener('change', () => {
       const file = photoInput.files?.[0];
-      if (!file) {
-        resetPhotoSelection();
-        return;
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        resetPhotoSelection(); setStatus(formStatus,'Selecciona un archivo de imagen válido.','error'); return;
       }
-      setStatus(formStatus, 'Optimizando tu foto...', 'info');
+      if (file.size > CONFIG.MAX_UPLOAD_MB * 1024 * 1024) {
+        resetPhotoSelection(); setStatus(formStatus,`La foto supera el máximo de ${CONFIG.MAX_UPLOAD_MB} MB.`,'error'); return;
+      }
+      if (cropImageUrl) URL.revokeObjectURL(cropImageUrl);
+      cropImageUrl = URL.createObjectURL(file);
+      cropImage = new Image();
+      cropImage.onload = () => {
+        cropZoomValue=1; cropOffsetX=0; cropOffsetY=0; cropZoom.value='1';
+        drawCropPreview(); setStatus(formStatus,'Centra tu foto en el cuadro 1:1.','info');
+        openModal('cropModal');
+      };
+      cropImage.onerror = () => { cancelCropEditor(); setStatus(formStatus,'No se pudo abrir esa imagen. Prueba con otra.','error'); };
+      cropImage.src = cropImageUrl;
+    });
+
+    cropZoom?.addEventListener('input', () => { cropZoomValue=Number(cropZoom.value)||1; drawCropPreview(); });
+    cropCanvas?.addEventListener('pointerdown', event => {
+      if (!cropImage) return;
+      cropDragState={x:event.clientX,y:event.clientY,offsetX:cropOffsetX,offsetY:cropOffsetY};
+      cropCanvas.setPointerCapture(event.pointerId);
+    });
+    cropCanvas?.addEventListener('pointermove', event => {
+      if (!cropDragState) return;
+      const rect=cropCanvas.getBoundingClientRect(), factor=CROP_SIZE/rect.width;
+      cropOffsetX=cropDragState.offsetX+(event.clientX-cropDragState.x)*factor;
+      cropOffsetY=cropDragState.offsetY+(event.clientY-cropDragState.y)*factor;
+      drawCropPreview();
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type => cropCanvas?.addEventListener(type,()=>{cropDragState=null;}));
+    document.getElementById('cropCancelBtn')?.addEventListener('click',cancelCropEditor);
+
+    document.getElementById('cropApplyBtn')?.addEventListener('click',async()=>{
+      if(!cropImage)return;
+      const button=document.getElementById('cropApplyBtn');
+      button.disabled=true; setStatus(formStatus,'Preparando foto cuadrada...','info');
       try {
-        const result = await compressImage(file);
-        processedBlob = result;
-        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
-        previewObjectUrl = URL.createObjectURL(result.blob);
-        previewImg.src = previewObjectUrl;
-        previewWrap.classList.add('show');
-        photoLabel.textContent = 'Cambiar foto📸';
-        const kb = Math.max(1, Math.round(result.blob.size / 1024));
-        fileMeta.textContent = `Lista (${kb} KB · ${result.ext.toUpperCase()})`;
-        setStatus(formStatus, '');
-      } catch (err) {
-        resetPhotoSelection();
-        setStatus(formStatus, err.message || 'Error procesando la imagen.', 'error');
-      }
+        const g=cropGeometry(), output=document.createElement('canvas');
+        output.width=OUTPUT_SIZE; output.height=OUTPUT_SIZE;
+        const ctx=output.getContext('2d'), factor=OUTPUT_SIZE/CROP_SIZE;
+        ctx.drawImage(cropImage,g.x*factor,g.y*factor,g.width*factor,g.height*factor);
+        let blob=await new Promise(resolve=>output.toBlob(resolve,'image/webp',0.86)), ext='webp';
+        if(!blob||blob.type!=='image/webp'){blob=await new Promise(resolve=>output.toBlob(resolve,'image/jpeg',0.88));ext='jpg';}
+        if(!blob)throw new Error('No se pudo preparar la foto.');
+        processedBlob={blob,ext};
+        if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl=URL.createObjectURL(blob); previewImg.src=previewObjectUrl;
+        previewWrap.classList.add('show'); photoLabel.textContent='Cambiar foto📸';
+        fileMeta.textContent=`Lista · cuadrada 1:1 · ${Math.max(1,Math.round(blob.size/1024))} KB`;
+        closeModal('cropModal');
+        if(cropImageUrl)URL.revokeObjectURL(cropImageUrl);
+        cropImageUrl=null; cropImage=null; cropDragState=null;
+        setStatus(formStatus,'¡Perfecto! Tu foto quedó centrada en formato 1:1.','success');
+      } catch(err) {
+        setStatus(formStatus,err.message||'No se pudo recortar la foto.','error');
+      } finally { button.disabled=false; }
     });
 
     clearPhotoBtn?.addEventListener('click', resetPhotoSelection);
@@ -1340,7 +1443,6 @@
     document.getElementById('f')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = document.getElementById('submitBtn');
-      const displayName = document.getElementById('name').value.trim().slice(0, 60);
       const igHandle = normalizeIgHandle(document.getElementById('ig').value);
       const email = document.getElementById('email').value.trim().toLowerCase();
       const phone = document.getElementById('phone').value.trim().slice(0, 25);
@@ -1366,7 +1468,6 @@
       if (!supabaseClient) {
         DEMO_PROFILES.unshift({
           id: 'demo-' + Date.now(),
-          display_name: displayName,
           instagram: igHandle,
           photo_url: previewObjectUrl,
           likes: 0,
@@ -1410,7 +1511,6 @@
         // 2. Insertar perfil en tabla profiles (email/phone quedan privados vía RLS)
         const { error: insertErr } = await supabaseClient.functions.invoke('submit-profile', {
           body: {
-            display_name: displayName || null,
             instagram: igHandle,
             photo_url: photoUrl,
             email,
@@ -1530,7 +1630,6 @@
           setStatus(tokenStatus, 'Falta configurar Supabase para guardar cambios.', 'info');
           return;
         }
-        const displayName = document.getElementById('tokenName').value.trim().slice(0, 60);
         const igHandle = normalizeIgHandle(document.getElementById('tokenIg').value);
         if (!igHandle) {
           setStatus(tokenStatus, 'Ingresa un usuario de Instagram válido.', 'error');
@@ -1539,7 +1638,7 @@
         setStatus(tokenStatus, 'Guardando cambios...', 'info');
         try {
           const { error } = await supabaseClient.functions.invoke(CONFIG.EDGE_MANAGE_PROFILE, {
-            body: { token: manageToken, action: 'update', display_name: displayName || null, instagram: igHandle }
+            body: { token: manageToken, action: 'update', instagram: igHandle }
           });
           if (error) throw error;
           setStatus(tokenStatus, '¡Perfil actualizado!', 'success');
