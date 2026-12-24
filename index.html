@@ -1533,9 +1533,9 @@
       }
     });
 
-    // Botón Compartir
+    // Botón Compartir: siempre utiliza el alias público solicitado.
     document.getElementById('shareBtn')?.addEventListener('click', async () => {
-      const shareUrl = window.location.origin + window.location.pathname;
+      const shareUrl = 'https://food-hub-feed-food-hub7.vercel.app';
       const shareData = {
         title: 'Food Hub Feed',
         text: '¡Sube tu foto y sal featured en Food Hub Feed @FoodHubRD!',
@@ -1550,10 +1550,23 @@
         }
       }
       try {
-        await navigator.clipboard.writeText(shareUrl);
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+        } else {
+          const helper = document.createElement('textarea');
+          helper.value = shareUrl;
+          helper.setAttribute('readonly', '');
+          helper.style.position = 'fixed';
+          helper.style.opacity = '0';
+          document.body.appendChild(helper);
+          helper.select();
+          const copied = document.execCommand('copy');
+          helper.remove();
+          if (!copied) throw new Error('Clipboard unavailable');
+        }
         showToast('¡Enlace copiado! Compártelo con tus amigos ❤️');
       } catch (_) {
-        showToast('Copia el enlace desde la barra de direcciones');
+        showToast('No se pudo copiar automáticamente. Copia este enlace: ' + shareUrl);
       }
     });
 
