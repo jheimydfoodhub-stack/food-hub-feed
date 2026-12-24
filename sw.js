@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-hub-feed-v2';
+const CACHE_NAME = 'food-hub-feed-v3';
 const SHELL = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
