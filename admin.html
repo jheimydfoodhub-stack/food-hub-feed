@@ -19,7 +19,7 @@ button{border:0;cursor:pointer;font-weight:700}.primary{background:linear-gradie
 <body><main>
 <header class="top"><div><h1>Food Hub <span class="accent">Admin</span></h1><p>Moderación privada de publicaciones pendientes.</p></div><button id="logout" class="secondary hidden">Cerrar sesión</button></header>
 <section id="login" class="panel"><h2>Iniciar sesión</h2><p>Acceso exclusivo para administradores autorizados.</p>
-<form id="loginForm"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required value="jheimydfoodhub@gmail.com"></label>
+<button id="googleLogin" type="button" class="primary" style="width:100%;margin:12px 0">Entrar con Google</button><form id="loginForm"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required value="jheimydfoodhub@gmail.com"></label>
 <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Entrar</button></form><div id="loginStatus" class="status" role="status"></div></section>
 <section id="dashboard" class="hidden"><div class="panel top"><div><h2 style="margin:0">Fotos pendientes</h2><p id="summary">Cargando…</p></div><button id="refresh" class="secondary">Actualizar</button></div>
 <div id="dashStatus" class="status" role="status"></div><div id="items" class="list"></div></section>
@@ -31,7 +31,7 @@ button{border:0;cursor:pointer;font-weight:700}.primary{background:linear-gradie
  const KEY='sb_publishable_QrhnEGlVeSNvidhw5oTXUQ_cRZK81xe';
  const client=window.supabase.createClient(URL,KEY);
  const $=id=>document.getElementById(id);
- let currentSession=null,refreshInterval=null;
+ let currentSession=null,refreshInterval=null;const ADMIN_EMAIL='jheimydfoodhub@gmail.com';$('googleLogin').onclick=async()=>{const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/admin.html',queryParams:{login_hint:ADMIN_EMAIL}}});if(error)setStatus('loginStatus',error.message)};
  const setStatus=(id,msg)=>$(id).textContent=msg||'';
  function showDashboard(on){$('login').classList.toggle('hidden',on);$('dashboard').classList.toggle('hidden',!on);$('logout').classList.toggle('hidden',!on)}
  async function adminCall(payload){
