@@ -6,7 +6,7 @@ function b64(bytes:Uint8Array){let binary="";for(let i=0;i<bytes.length;i++)bina
 async function moderateImage(photoUrl:string):Promise<{status:"approved"|"pending";reason:string}>{
  const apiKey=Deno.env.get("GEMINI_API_KEY");
  if(!apiKey)return {status:"pending",reason:"Moderación automática no configurada; requiere revisión manual."};
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
  try{
   const imageResponse=await fetch(photoUrl,{signal:controller.signal});
   if(!imageResponse.ok)throw new Error("Image fetch failed");
@@ -18,11 +18,11 @@ async function moderateImage(photoUrl:string):Promise<{status:"approved"|"pendin
 PERMITIR (ALLOW): comida, bebidas, selfies normales, humor limpio, personas con ropa cotidiana, ropa deportiva/gym, ropa de playa/piscina y bikinis; siempre que no haya desnudez ni actividad sexual.
 ENVIAR A REVISIÓN (REVIEW): desnudez total o parcial con senos o genitales expuestos, actos sexuales, pornografía, violencia gráfica, contenido sexual explícito, contenido ilegal o cualquier imagen ambigua, no visible o que no puedas clasificar con confianza.
 No rechaces una foto solo por mostrar bikini, traje de baño, ropa deportiva o piel no sexualizada. No inventes contexto. reason debe ser breve en español.`;
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey),{
+  const response=await fetch("https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey),{
    method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
    body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:b64(bytes)}}]}],generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{decision:{type:"STRING",enum:["ALLOW","REVIEW"]},reason:{type:"STRING"}},required:["decision","reason"]}}})
   });
-  if(!response.ok)throw new Error("Gemini API returned "+response.status);
+  if(!response.ok)throw new Error("Gemini API returned "+response.status+" "+(await response.text()).slice(0,600));
   const payload=await response.json();
   const text=payload?.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||"").join("")||"";
   const result=JSON.parse(text);
