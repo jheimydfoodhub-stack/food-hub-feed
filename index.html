@@ -1,0 +1,1603 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Food Hub Feed">
+  <title>Food Hub Feed</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080808;
+      --orange: #fcba42;
+      --orange-start: #ff5a1f;
+      --orange-end: #ffb020;
+      --glass-bg: rgba(255, 255, 255, 0.07);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-hover: rgba(255, 255, 255, 0.11);
+      --input-bg: rgba(17, 17, 20, 0.9);
+      --input-border: rgba(255, 255, 255, 0.16);
+      --text: #ffffff;
+      --muted: #b0b0b8;
+      --danger: #ff5d5d;
+      --success: #34d399;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(620px circle at 12% 8%, rgba(255, 90, 31, 0.22), transparent 60%),
+        radial-gradient(560px circle at 88% 18%, rgba(252, 186, 66, 0.18), transparent 58%),
+        radial-gradient(700px circle at 50% 95%, rgba(255, 130, 30, 0.12), transparent 60%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Header */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .hero-copy {
+      min-width: 240px;
+    }
+
+    h1 {
+      font-size: clamp(36px, 6vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0 0 6px;
+      line-height: 1.08;
+    }
+
+    .orange {
+      color: var(--orange);
+    }
+
+    .subtitle {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      opacity: 0.92;
+      margin-bottom: 4px;
+    }
+
+    .tagline {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    /* TV Badge (visible only in TV mode) */
+    .tv-badge {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 90, 31, 0.16);
+      border: 1px solid rgba(252, 186, 66, 0.35);
+      color: var(--orange);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .tv-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ff4d4d;
+      box-shadow: 0 0 10px rgba(255, 77, 77, 0.9);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 22px;
+      margin: 18px 0;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .card h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .count-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--orange);
+      background: rgba(252, 186, 66, 0.14);
+      border: 1px solid rgba(252, 186, 66, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Setup Banner (only shown if SUPABASE_ANON_KEY is still placeholder) */
+    .config-banner {
+      display: none;
+      background: rgba(252, 186, 66, 0.11);
+      border: 1px solid rgba(252, 186, 66, 0.35);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin: 14px 0 6px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #ffe3a8;
+    }
+
+    .config-banner strong {
+      color: var(--orange);
+    }
+
+    /* Form */
+    form#f {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding-left: 4px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 15px;
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder {
+      color: #7c7c88;
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="tel"]:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(252, 186, 66, 0.16);
+    }
+
+    /* Custom file button */
+    .file-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="file"].sr-file {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .file-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px dashed rgba(252, 186, 66, 0.55);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+
+    .file-btn:hover {
+      background: rgba(252, 186, 66, 0.14);
+      border-color: var(--orange);
+      transform: translateY(-1px);
+    }
+
+    .file-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .preview-wrap {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .preview-wrap.show {
+      display: inline-flex;
+    }
+
+    .preview-wrap img {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .preview-wrap button {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      text-decoration: underline;
+      font-family: inherit;
+    }
+
+    .preview-wrap button:hover {
+      color: var(--text);
+    }
+
+    /* Consent */
+    .consent-label {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+
+    .consent-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--orange-start);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    button.primary-btn {
+      background: linear-gradient(90deg, var(--orange-start), var(--orange-end));
+      color: #fff;
+      border: 0;
+      padding: 13px 22px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(255, 90, 31, 0.32);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.2s;
+    }
+
+    button.primary-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(255, 90, 31, 0.44);
+    }
+
+    button.primary-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.glass-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    button.glass-btn:hover {
+      background: var(--glass-hover);
+      border-color: rgba(252, 186, 66, 0.45);
+    }
+
+    button.transparent-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 999px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    button.transparent-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .submit-wrap {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .form-status {
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 18px;
+    }
+
+    .form-status.error { color: var(--danger); }
+    .form-status.success { color: var(--success); }
+    .form-status.info { color: var(--orange); }
+
+    /* Center actions below form */
+    .actions-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 22px 0 8px;
+      text-align: center;
+    }
+
+    /* Dual-column feed */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .feed-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .profile-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .profile-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(252, 186, 66, 0.36);
+    }
+
+    .photo-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .rank-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(8, 8, 8, 0.78);
+      border: 1px solid rgba(252, 186, 66, 0.55);
+      color: var(--orange);
+      backdrop-filter: blur(8px);
+    }
+
+    .profile-body {
+      padding: 11px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .profile-names {
+      min-width: 0;
+    }
+
+    .profile-display {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-ig {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--orange);
+      text-decoration: none;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-ig:hover {
+      text-decoration: underline;
+    }
+
+    .like-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+
+    .like-btn:hover:not(:disabled) {
+      background: rgba(255, 90, 31, 0.22);
+      border-color: rgba(255, 90, 31, 0.55);
+      transform: scale(1.02);
+    }
+
+    .like-btn.liked {
+      background: linear-gradient(90deg, rgba(255, 90, 31, 0.35), rgba(255, 176, 32, 0.28));
+      border-color: rgba(252, 186, 66, 0.65);
+      color: #ffe3a8;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 26px 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(20, 20, 24, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+
+    .modal-card h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .modal-card p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-steps {
+      margin: 0 0 16px;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .danger-btn {
+      background: rgba(255, 93, 93, 0.18);
+      border: 1px solid rgba(255, 93, 93, 0.55);
+      color: #ffb3b3;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .danger-btn:hover {
+      background: rgba(255, 93, 93, 0.3);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      background: rgba(22, 22, 26, 0.96);
+      border: 1px solid rgba(252, 186, 66, 0.4);
+      color: var(--text);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s;
+      z-index: 1200;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Smart TV Mode (?tv=1 or /tv) */
+    body.tv-mode main {
+      max-width: 100%;
+      padding: 20px 28px 28px;
+    }
+
+    body.tv-mode .upload-card,
+    body.tv-mode .actions-center,
+    body.tv-mode .hero-actions,
+    body.tv-mode .config-banner {
+      display: none !important;
+    }
+
+    body.tv-mode .tv-badge {
+      display: inline-flex;
+    }
+
+    body.tv-mode .grid {
+      gap: 22px;
+    }
+
+    body.tv-mode .feed-list {
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 16px;
+    }
+
+    body.tv-mode .card {
+      margin: 12px 0 0;
+      padding: 20px;
+    }
+
+    body.tv-mode .like-btn {
+      pointer-events: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      form#f {
+        grid-template-columns: 1fr;
+      }
+      main {
+        padding: 22px 16px 56px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .feed-list {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .card {
+        padding: 16px;
+        border-radius: 20px;
+      }
+      .profile-body {
+        padding: 9px 10px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div class="hero-copy">
+        <h1>Food Hub <span class="orange">Feed</span></h1>
+        <div class="subtitle">(Red Social Local) <span class="orange">@FoodHubRD</span></div>
+        <p class="tagline">Sal featured en nuestra popular red social</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" id="installBtn" class="glass-btn">Descarga el acceso directo a nuestra app</button>
+      </div>
+      <div class="tv-badge" aria-live="polite">
+        <span class="tv-dot"></span> En vivo · Smart TV
+      </div>
+    </header>
+
+    <div id="configBanner" class="config-banner" role="status">
+      <strong>Modo vista previa:</strong> Falta pegar tu <code>SUPABASE_ANON_KEY</code> en el objeto <code>CONFIG</code> dentro de <code>index.html</code>. Los datos mostrados son de ejemplo hasta conectar la clave pública de Supabase.
+    </div>
+
+    <section class="card upload-card">
+      <form id="f" novalidate>
+        <div class="field">
+          <label class="field-label" for="name">Nombre (Opcional)</label>
+          <input id="name" name="display_name" type="text" maxlength="60" placeholder="Tu nombre o apodo">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="ig">Instagram</label>
+          <input id="ig" name="instagram" type="text" maxlength="40" placeholder="@usuario de Instagram" autocomplete="off" required>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="email">Correo electrónico (privado)</label>
+          <input id="email" name="email" type="email" placeholder="Correo electrónico" autocomplete="email" required>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="phone">Teléfono (Opcional, privado)</label>
+          <input id="phone" name="phone" type="tel" maxlength="25" placeholder="Teléfono (Opcional)" autocomplete="tel">
+        </div>
+
+        <div class="field full">
+          <div class="file-row">
+            <input id="photo" class="sr-file" type="file" accept="image/*" required>
+            <label for="photo" class="file-btn" id="photoLabel">Sube tu foto📸</label>
+            <span class="file-meta" id="fileMeta">JPG, PNG o WebP · se optimiza automáticamente</span>
+            <div class="preview-wrap" id="previewWrap">
+              <img id="previewImg" alt="Vista previa de tu foto">
+              <button type="button" id="clearPhotoBtn">Quitar</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="consent-label">
+          <input id="consent" type="checkbox" required>
+          <span>Acepto aparecer durante 24 horas en el feed público y pantalla TV de Food Hub con mi foto y perfil de Instagram, y entiendo que mi correo es privado y se usará únicamente para gestionar o borrar mi foto.</span>
+        </label>
+
+        <div class="submit-wrap">
+          <button type="submit" id="submitBtn" class="primary-btn">Publicar mi foto</button>
+          <span id="formStatus" class="form-status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <div class="actions-center">
+      <button type="button" id="shareBtn" class="primary-btn">Recomienda el feed a tus amigos ❤️</button>
+      <button type="button" id="manageBtn" class="transparent-btn">¿Quieres cambiar o borrar tu foto? ▸</button>
+    </div>
+
+    <section class="grid" aria-label="Muro de perfiles">
+      <div class="card">
+        <h2>
+          <span>Visitantes de hoy</span>
+          <span id="recentCount" class="count-pill">0</span>
+        </h2>
+        <div id="recent" class="feed-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Top Likes</span>
+          <span id="topCount" class="count-pill">0</span>
+        </h2>
+        <div id="top" class="feed-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Gestión segura por correo (Edge Function request-manage-link) -->
+  <div id="manageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close="manageModal" aria-label="Cerrar">&times;</button>
+      <h3 id="manageTitle">Gestionar tu foto</h3>
+      <p>Por seguridad, te enviaremos un enlace temporal de verificación a tu correo privado para editar o borrar tu perfil del feed.</p>
+      <form id="manageRequestForm" class="modal-form">
+        <input id="manageEmail" type="email" placeholder="Correo con el que te registraste" required>
+        <button type="submit" id="manageSendBtn" class="primary-btn">Enviar enlace de verificación</button>
+        <span id="manageStatus" class="form-status" aria-live="polite"></span>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Gestión con token verificado (?manage_token=...) -->
+  <div id="tokenModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tokenTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close="tokenModal" aria-label="Cerrar">&times;</button>
+      <h3 id="tokenTitle">Editar o borrar tu perfil</h3>
+      <p>Enlace verificado. Puedes actualizar tu nombre o Instagram, o eliminar tu foto de forma permanente.</p>
+      <form id="tokenEditForm" class="modal-form">
+        <input id="tokenName" type="text" maxlength="60" placeholder="Nombre (Opcional)">
+        <input id="tokenIg" type="text" maxlength="40" placeholder="@usuario de Instagram" required>
+        <div class="modal-actions">
+          <button type="submit" id="tokenSaveBtn" class="primary-btn">Guardar cambios</button>
+          <button type="button" id="tokenDeleteBtn" class="danger-btn">Borrar mi foto</button>
+        </div>
+        <span id="tokenStatus" class="form-status" aria-live="polite"></span>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Instrucciones de instalación iOS Safari -->
+  <div id="iosModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="iosTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close="iosModal" aria-label="Cerrar">&times;</button>
+      <h3 id="iosTitle">Agrega Food Hub Feed a tu inicio</h3>
+      <p>En iPhone o iPad (Safari), instala el acceso directo en 3 pasos:</p>
+      <ol class="modal-steps">
+        <li>Toca el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba) en la barra inferior de Safari.</li>
+        <li>Desliza hacia abajo y selecciona <strong>Agregar a inicio</strong>.</li>
+        <li>Confirma tocando <strong>Agregar</strong> en la esquina superior derecha.</li>
+      </ol>
+      <button type="button" class="primary-btn" data-close="iosModal">Entendido</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURACIÓN DE PRODUCCIÓN — FOOD HUB FEED v2
+     * =========================================================================
+     * 1) Pega tu SUPABASE_ANON_KEY desde:
+     *    Supabase Dashboard → Project Settings → API → anon public
+     * 2) NUNCA pongas SUPABASE_SERVICE_ROLE_KEY en este archivo público.
+     */
+    const CONFIG = {
+      SUPABASE_URL: 'https://izaafhiywfefoavpgasv.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_QrhnEGlVeSNvidhw5oTXUQ_cRZK81xe',
+      STORAGE_BUCKET_PUBLIC: 'profiles',
+      STORAGE_BUCKET_QUARANTINE: 'quarantine',
+      TIMEZONE: 'America/Santo_Domingo',
+      MAX_TODAY_ITEMS: 50,
+      MAX_TOP_ITEMS: 50,
+      TV_REFRESH_MS: 15000,
+      MAX_IMAGE_PX: 900,
+      MAX_UPLOAD_MB: 10,
+      EDGE_REQUEST_MANAGE: 'request-manage-link',
+      EDGE_MANAGE_PROFILE: 'manage-profile',
+      // Opcional: si usas un Database Webhook en Supabase hacia Apps Script, déjalo vacío aquí.
+      APPS_SCRIPT_WEBHOOK_URL: ''
+    };
+
+    const IS_CONFIGURED = Boolean(
+      CONFIG.SUPABASE_URL &&
+      CONFIG.SUPABASE_ANON_KEY &&
+      !CONFIG.SUPABASE_ANON_KEY.includes('PEGAR_AQUI')
+    );
+
+    const supabaseClient = (IS_CONFIGURED && window.supabase)
+      ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY)
+      : null;
+
+    // Detectar modo Smart TV (?tv=1 o /tv)
+    const params = new URLSearchParams(window.location.search);
+    const IS_TV_MODE = params.get('tv') === '1' || window.location.pathname.toLowerCase().endsWith('/tv');
+    if (IS_TV_MODE) {
+      document.body.classList.add('tv-mode');
+    }
+
+    // Estado en memoria
+    let processedBlob = null;
+    let previewObjectUrl = null;
+    let deferredInstallPrompt = null;
+    let lastRecentSignature = '';
+    let lastTopSignature = '';
+    let refreshTimer = null;
+
+    // Datos demo si aún no se pega la SUPABASE_ANON_KEY
+    const DEMO_PROFILES = [
+      {
+        id: 'demo-1',
+        display_name: 'Sofía M.',
+        instagram: 'sofiafoodie.rd',
+        photo_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5a1f"/><stop offset="100%" stop-color="#fcba42"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="50%" y="52%" font-family="sans-serif" font-size="72" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">SM</text></svg>'),
+        likes: 28,
+        status: 'approved',
+        created_at: new Date().toISOString()
+      },
+      {
+        id: 'demo-2',
+        display_name: 'Carlos R.',
+        instagram: 'carlosrd',
+        photo_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1f2937"/><stop offset="100%" stop-color="#ff5a1f"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="50%" y="52%" font-family="sans-serif" font-size="72" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">CR</text></svg>'),
+        likes: 19,
+        status: 'approved',
+        created_at: new Date(Date.now() - 3600000).toISOString()
+      },
+      {
+        id: 'demo-3',
+        display_name: 'Food Hub RD',
+        instagram: 'FoodHubRD',
+        photo_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#080808"/><stop offset="100%" stop-color="#ffb020"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="50%" y="52%" font-family="sans-serif" font-size="56" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">FH</text></svg>'),
+        likes: 42,
+        status: 'approved',
+        created_at: new Date(Date.now() - 86400000).toISOString()
+      }
+    ];
+
+    // Utilidades de seguridad (XSS)
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(raw) {
+      const str = String(raw || '').trim();
+      if (!str) return '';
+      if (str.startsWith('data:image/svg+xml') || str.startsWith('data:image/png') || str.startsWith('data:image/jpeg') || str.startsWith('data:image/webp')) {
+        return str;
+      }
+      try {
+        const parsed = new URL(str);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          return parsed.href;
+        }
+      } catch (_) {
+        return '';
+      }
+      return '';
+    }
+
+    function normalizeIgHandle(raw) {
+      return String(raw || '')
+        .trim()
+        .replace(/^@+/, '')
+        .replace(/[^a-zA-Z0-9._]/g, '')
+        .slice(0, 30);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function setStatus(el, msg, type = '') {
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'form-status' + (type ? ' ' + type : '');
+    }
+
+    function getLikedSet() {
+      const combined = new Set();
+      try {
+        JSON.parse(localStorage.getItem('fh_liked_ids') || '[]').forEach(id => combined.add(String(id)));
+      } catch (_) {}
+      try {
+        JSON.parse(sessionStorage.getItem('fh_liked_ids') || '[]').forEach(id => combined.add(String(id)));
+      } catch (_) {}
+      return combined;
+    }
+
+    function markLiked(id) {
+      const strId = String(id);
+      const set = getLikedSet();
+      set.add(strId);
+      const arr = Array.from(set).slice(-300);
+      try { localStorage.setItem('fh_liked_ids', JSON.stringify(arr)); } catch (_) {}
+      try { sessionStorage.setItem('fh_liked_ids', JSON.stringify(arr)); } catch (_) {}
+    }
+
+    function getLocalDateKey(isoStr) {
+      try {
+        const d = isoStr ? new Date(isoStr) : new Date();
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: CONFIG.TIMEZONE,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(d);
+      } catch (_) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    // Validación + compresión de imagen con Canvas (WebP o JPEG)
+    async function compressImage(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        throw new Error('Selecciona un archivo de imagen válido (JPG, PNG o WebP).');
+      }
+      if (file.size > CONFIG.MAX_UPLOAD_MB * 1024 * 1024) {
+        throw new Error(`La foto supera el máximo de ${CONFIG.MAX_UPLOAD_MB} MB.`);
+      }
+
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+        reader.readAsDataURL(file);
+      });
+
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error('El archivo no es una imagen válida.'));
+        i.src = dataUrl;
+      });
+
+      const maxDim = CONFIG.MAX_IMAGE_PX;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height / width) * maxDim);
+          width = maxDim;
+        } else {
+          width = Math.round((width / height) * maxDim);
+          height = maxDim;
+        }
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Preferir WebP, fallback a JPEG
+      let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+      let ext = 'webp';
+      if (!blob || blob.type !== 'image/webp') {
+        blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.84));
+        ext = 'jpg';
+      }
+      if (!blob) {
+        throw new Error('No se pudo comprimir la foto.');
+      }
+      return { blob, ext };
+    }
+
+    // Render de tarjetas
+    function buildCardHtml(profile, showRank = false, rankIndex = 0) {
+      const id = escapeHtml(profile.id);
+      const handle = normalizeIgHandle(profile.instagram);
+      const safeIgHref = handle ? `https://www.instagram.com/${encodeURIComponent(handle)}/` : '#';
+      const photo = safeUrl(profile.photo_url);
+      const displayName = String(profile.display_name || '').trim();
+      const likes = Math.max(0, Number(profile.likes) || 0);
+      const liked = getLikedSet().has(String(profile.id));
+
+      return `
+        <article class="profile-card" data-id="${id}">
+          <div class="photo-box">
+            ${photo ? `<img src="${escapeHtml(photo)}" alt="Foto de ${escapeHtml(handle ? '@' + handle : 'visitante')}" loading="lazy">` : ''}
+            ${showRank && rankIndex < 3 ? `<span class="rank-badge">#${rankIndex + 1}</span>` : ''}
+          </div>
+          <div class="profile-body">
+            <div class="profile-names">
+              ${displayName ? `<div class="profile-display">${escapeHtml(displayName)}</div>` : ''}
+              <a class="profile-ig" href="${escapeHtml(safeIgHref)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(handle || 'foodhub')}</a>
+            </div>
+            <button type="button" class="like-btn${liked ? ' liked' : ''}" data-like-id="${id}" ${liked ? 'aria-pressed="true"' : 'aria-pressed="false"'}>
+              <span aria-hidden="true">${liked ? '❤️' : '🤍'}</span>
+              <span class="like-count">${likes}</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderFeed(recentList, topList) {
+      const recentEl = document.getElementById('recent');
+      const topEl = document.getElementById('top');
+      const recentCount = document.getElementById('recentCount');
+      const topCount = document.getElementById('topCount');
+
+      const recentSig = JSON.stringify(recentList.map(p => [p.id, p.likes, p.photo_url, p.instagram, p.display_name]));
+      const topSig = JSON.stringify(topList.map(p => [p.id, p.likes, p.photo_url, p.instagram, p.display_name]));
+
+      if (recentCount) recentCount.textContent = String(recentList.length);
+      if (topCount) topCount.textContent = String(topList.length);
+
+      if (recentEl && recentSig !== lastRecentSignature) {
+        lastRecentSignature = recentSig;
+        recentEl.innerHTML = recentList.length
+          ? recentList.map(p => buildCardHtml(p, false, 0)).join('')
+          : '<div class="empty-state">Sé el primero en aparecer hoy 📸</div>';
+      }
+
+      if (topEl && topSig !== lastTopSignature) {
+        lastTopSignature = topSig;
+        topEl.innerHTML = topList.length
+          ? topList.map((p, idx) => buildCardHtml(p, true, idx)).join('')
+          : '<div class="empty-state">Aún no hay likes registrados ❤️</div>';
+      }
+    }
+
+    // Cargar muro desde Supabase (vista pública public_profiles)
+    async function loadFeed() {
+      if (!supabaseClient) {
+        const recent = [...DEMO_PROFILES].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const top = [...DEMO_PROFILES].sort((a, b) => (b.likes || 0) - (a.likes || 0));
+        renderFeed(recent, top);
+        return;
+      }
+
+      try {
+        // Visitantes de hoy (hasta 50, rellenando con aprobados anteriores si hoy < 50)
+        const { data: recentRows, error: recentErr } = await supabaseClient
+          .from('public_profiles')
+          .select('id, display_name, instagram, photo_url, likes, status, created_at, expires_at')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false })
+          .limit(CONFIG.MAX_TODAY_ITEMS * 2);
+
+        if (recentErr) throw recentErr;
+
+        const todayKey = getLocalDateKey();
+        const rows = Array.isArray(recentRows) ? recentRows : [];
+        const todayOnly = rows.filter(r => getLocalDateKey(r.created_at) === todayKey);
+        const older = rows.filter(r => getLocalDateKey(r.created_at) !== todayKey);
+        const combinedRecent = [...todayOnly, ...older].slice(0, CONFIG.MAX_TODAY_ITEMS);
+
+        // Top Likes histórico DESC
+        const { data: topRows, error: topErr } = await supabaseClient
+          .from('public_profiles')
+          .select('id, display_name, instagram, photo_url, likes, status, created_at, expires_at')
+          .eq('status', 'approved')
+          .order('likes', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(CONFIG.MAX_TOP_ITEMS);
+
+        if (topErr) throw topErr;
+
+        renderFeed(combinedRecent, Array.isArray(topRows) ? topRows : []);
+      } catch (err) {
+        console.error('Error cargando el feed:', err);
+        if (!lastRecentSignature) {
+          showToast('No se pudo actualizar el feed. Reintentando...');
+        }
+      }
+    }
+
+    // Incrementar Like mediante RPC increment_like(p_id)
+    async function handleLike(profileId, buttonEl) {
+      if (IS_TV_MODE) return;
+      const likedSet = getLikedSet();
+      if (likedSet.has(String(profileId))) {
+        showToast('Ya le diste Like a este perfil ❤️');
+        return;
+      }
+
+      markLiked(profileId);
+      // Actualización optimista sincronizada en ambas columnas
+      document.querySelectorAll(`[data-like-id="${CSS.escape(String(profileId))}"]`).forEach(btn => {
+        btn.classList.add('liked');
+        btn.setAttribute('aria-pressed', 'true');
+        const heart = btn.querySelector('span[aria-hidden="true"]');
+        const cnt = btn.querySelector('.like-count');
+        if (heart) heart.textContent = '❤️';
+        if (cnt) cnt.textContent = String((Number(cnt.textContent) || 0) + 1);
+      });
+
+      if (!supabaseClient) {
+        const match = DEMO_PROFILES.find(p => String(p.id) === String(profileId));
+        if (match) match.likes += 1;
+        lastRecentSignature = '';
+        lastTopSignature = '';
+        await loadFeed();
+        return;
+      }
+
+      try {
+        const { error } = await supabaseClient.rpc('increment_like', { p_id: profileId });
+        if (error) throw error;
+        await loadFeed();
+      } catch (err) {
+        console.error('Error en increment_like:', err);
+        showToast('No se pudo guardar tu Like en este momento.');
+      }
+    }
+
+    // Delegación de clics para botones Like
+    document.addEventListener('click', (e) => {
+      const likeBtn = e.target.closest('.like-btn');
+      if (likeBtn && likeBtn.dataset.likeId) {
+        handleLike(likeBtn.dataset.likeId, likeBtn);
+        return;
+      }
+
+      const closeTarget = e.target.closest('[data-close]');
+      if (closeTarget) {
+        closeModal(closeTarget.dataset.close);
+      }
+    });
+
+    // Modales
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+
+    // Auto-@ en el campo de Instagram
+    const igInput = document.getElementById('ig');
+    igInput?.addEventListener('blur', () => {
+      const clean = normalizeIgHandle(igInput.value);
+      igInput.value = clean ? '@' + clean : '';
+    });
+
+    // Subida de imagen + vista previa + compresión
+    const photoInput = document.getElementById('photo');
+    const photoLabel = document.getElementById('photoLabel');
+    const fileMeta = document.getElementById('fileMeta');
+    const previewWrap = document.getElementById('previewWrap');
+    const previewImg = document.getElementById('previewImg');
+    const clearPhotoBtn = document.getElementById('clearPhotoBtn');
+    const formStatus = document.getElementById('formStatus');
+
+    function resetPhotoSelection() {
+      processedBlob = null;
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
+      if (photoInput) photoInput.value = '';
+      if (photoLabel) photoLabel.textContent = 'Sube tu foto📸';
+      if (fileMeta) fileMeta.textContent = 'JPG, PNG o WebP · se optimiza automáticamente';
+      previewWrap?.classList.remove('show');
+    }
+
+    photoInput?.addEventListener('change', async () => {
+      const file = photoInput.files?.[0];
+      if (!file) {
+        resetPhotoSelection();
+        return;
+      }
+      setStatus(formStatus, 'Optimizando tu foto...', 'info');
+      try {
+        const result = await compressImage(file);
+        processedBlob = result;
+        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = URL.createObjectURL(result.blob);
+        previewImg.src = previewObjectUrl;
+        previewWrap.classList.add('show');
+        photoLabel.textContent = 'Cambiar foto📸';
+        const kb = Math.max(1, Math.round(result.blob.size / 1024));
+        fileMeta.textContent = `Lista (${kb} KB · ${result.ext.toUpperCase()})`;
+        setStatus(formStatus, '');
+      } catch (err) {
+        resetPhotoSelection();
+        setStatus(formStatus, err.message || 'Error procesando la imagen.', 'error');
+      }
+    });
+
+    clearPhotoBtn?.addEventListener('click', resetPhotoSelection);
+
+    // Envío del formulario principal
+    document.getElementById('f')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submitBtn');
+      const displayName = document.getElementById('name').value.trim().slice(0, 60);
+      const igHandle = normalizeIgHandle(document.getElementById('ig').value);
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const phone = document.getElementById('phone').value.trim().slice(0, 25);
+      const consent = document.getElementById('consent').checked;
+
+      if (!igHandle) {
+        setStatus(formStatus, 'Escribe tu usuario de Instagram.', 'error');
+        return;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setStatus(formStatus, 'Ingresa un correo electrónico válido.', 'error');
+        return;
+      }
+      if (!processedBlob) {
+        setStatus(formStatus, 'Sube una foto para publicar.', 'error');
+        return;
+      }
+      if (!consent) {
+        setStatus(formStatus, 'Debes aceptar las condiciones para continuar.', 'error');
+        return;
+      }
+
+      if (!supabaseClient) {
+        DEMO_PROFILES.unshift({
+          id: 'demo-' + Date.now(),
+          display_name: displayName,
+          instagram: igHandle,
+          photo_url: previewObjectUrl,
+          likes: 0,
+          status: 'approved',
+          created_at: new Date().toISOString()
+        });
+        lastRecentSignature = '';
+        lastTopSignature = '';
+        await loadFeed();
+        setStatus(formStatus, 'Vista previa agregada (falta conectar SUPABASE_ANON_KEY para guardar).', 'info');
+        showToast('Vista previa publicada localmente');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      setStatus(formStatus, 'Subiendo tu foto...', 'info');
+
+      try {
+        const ext = processedBlob.ext || 'webp';
+        const fileName = `${Date.now()}-${crypto.randomUUID()}.${ext}`;
+        const contentType = ext === 'webp' ? 'image/webp' : 'image/jpeg';
+
+        // 1. Subir imagen comprimida al bucket público "profiles"
+        const { error: uploadErr } = await supabaseClient.storage
+          .from(CONFIG.STORAGE_BUCKET_PUBLIC)
+          .upload(fileName, processedBlob.blob, {
+            contentType,
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (uploadErr) throw uploadErr;
+
+        const { data: pubData } = supabaseClient.storage
+          .from(CONFIG.STORAGE_BUCKET_PUBLIC)
+          .getPublicUrl(fileName);
+
+        const photoUrl = pubData?.publicUrl || '';
+        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+        // 2. Insertar perfil en tabla profiles (email/phone quedan privados vía RLS)
+        const { error: insertErr } = await supabaseClient
+          .from('profiles')
+          .insert({
+            display_name: displayName || null,
+            instagram: igHandle,
+            photo_url: photoUrl,
+            email_private: email,
+            phone_private: phone || null,
+            likes: 0,
+            status: 'approved',
+            expires_at: expiresAt
+          });
+
+        if (insertErr) throw insertErr;
+
+        e.target.reset();
+        resetPhotoSelection();
+        setStatus(formStatus, '¡Listo! Ya estás en el Food Hub Feed 🎉', 'success');
+        showToast('Tu foto fue publicada en el feed');
+        await loadFeed();
+      } catch (err) {
+        console.error('Error publicando perfil:', err);
+        setStatus(formStatus, err.message || 'No se pudo publicar tu foto. Intenta de nuevo.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Botón Compartir
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const shareUrl = window.location.origin + window.location.pathname;
+      const shareData = {
+        title: 'Food Hub Feed',
+        text: '¡Sube tu foto y sal featured en Food Hub Feed @FoodHubRD!',
+        url: shareUrl
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('¡Enlace copiado! Compártelo con tus amigos ❤️');
+      } catch (_) {
+        showToast('Copia el enlace desde la barra de direcciones');
+      }
+    });
+
+    // Botón Instalación PWA (Android/Chrome beforeinstallprompt + modal iOS Safari)
+    const installBtn = document.getElementById('installBtn');
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    installBtn?.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+          showToast('¡Acceso directo instalado!');
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+      if (isIos) {
+        openModal('iosModal');
+      } else {
+        showToast('En el menú del navegador toca "Instalar app" o "Agregar a pantalla principal".');
+      }
+    });
+
+    // Modal Gestión Segura (Edge Function request-manage-link)
+    document.getElementById('manageBtn')?.addEventListener('click', () => {
+      openModal('manageModal');
+    });
+
+    document.getElementById('manageRequestForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('manageEmail').value.trim().toLowerCase();
+      const statusEl = document.getElementById('manageStatus');
+      const btn = document.getElementById('manageSendBtn');
+
+      if (!email) return;
+
+      if (!supabaseClient) {
+        setStatus(statusEl, 'Conecta SUPABASE_ANON_KEY y despliega la función request-manage-link para enviar enlaces por correo.', 'info');
+        return;
+      }
+
+      btn.disabled = true;
+      setStatus(statusEl, 'Enviando enlace de verificación...', 'info');
+      try {
+        const { error } = await supabaseClient.functions.invoke(CONFIG.EDGE_REQUEST_MANAGE, {
+          body: { email, redirect_url: window.location.origin + window.location.pathname }
+        });
+        if (error) throw error;
+        setStatus(statusEl, 'Si el correo está registrado, recibirás un enlace temporal en unos minutos.', 'success');
+        e.target.reset();
+      } catch (err) {
+        console.error('Error solicitando enlace:', err);
+        setStatus(statusEl, 'No se pudo enviar el enlace en este momento. Intenta más tarde.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Manejo de ?manage_token=... si el usuario abrió el enlace de su correo
+    const manageToken = params.get('manage_token');
+    if (manageToken) {
+      openModal('tokenModal');
+      const tokenStatus = document.getElementById('tokenStatus');
+
+      document.getElementById('tokenEditForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) {
+          setStatus(tokenStatus, 'Falta configurar Supabase para guardar cambios.', 'info');
+          return;
+        }
+        const displayName = document.getElementById('tokenName').value.trim().slice(0, 60);
+        const igHandle = normalizeIgHandle(document.getElementById('tokenIg').value);
+        if (!igHandle) {
+          setStatus(tokenStatus, 'Ingresa un usuario de Instagram válido.', 'error');
+          return;
+        }
+        setStatus(tokenStatus, 'Guardando cambios...', 'info');
+        try {
+          const { error } = await supabaseClient.functions.invoke(CONFIG.EDGE_MANAGE_PROFILE, {
+            body: { token: manageToken, action: 'update', display_name: displayName || null, instagram: igHandle }
+          });
+          if (error) throw error;
+          setStatus(tokenStatus, '¡Perfil actualizado!', 'success');
+          await loadFeed();
+        } catch (err) {
+          setStatus(tokenStatus, err.message || 'El enlace expiró o no es válido.', 'error');
+        }
+      });
+
+      document.getElementById('tokenDeleteBtn')?.addEventListener('click', async () => {
+        if (!supabaseClient) {
+          setStatus(tokenStatus, 'Falta configurar Supabase para eliminar.', 'info');
+          return;
+        }
+        setStatus(tokenStatus, 'Eliminando tu foto...', 'info');
+        try {
+          const { error } = await supabaseClient.functions.invoke(CONFIG.EDGE_MANAGE_PROFILE, {
+            body: { token: manageToken, action: 'delete' }
+          });
+          if (error) throw error;
+          setStatus(tokenStatus, 'Tu foto ha sido eliminada.', 'success');
+          showToast('Perfil eliminado correctamente');
+          await loadFeed();
+          setTimeout(() => closeModal('tokenModal'), 1200);
+        } catch (err) {
+          setStatus(tokenStatus, err.message || 'No se pudo eliminar (enlace expirado o inválido).', 'error');
+        }
+      });
+    }
+
+    // Arranque: banner si falta clave, carga inicial, Realtime + polling 15s sin parpadeo
+    if (!IS_CONFIGURED && !IS_TV_MODE) {
+      document.getElementById('configBanner').style.display = 'block';
+    }
+
+    loadFeed();
+
+    if (supabaseClient) {
+      supabaseClient
+        .channel('foodhub-feed-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+          loadFeed();
+        })
+        .subscribe();
+    }
+
+    // Polling de respaldo cada 15s (esencial para Smart TV y redes con cortes)
+    refreshTimer = setInterval(loadFeed, CONFIG.TV_REFRESH_MS);
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
