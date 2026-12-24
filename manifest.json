@@ -1,0 +1,11 @@
+{
+  "name": "Food Hub Feed",
+  "short_name": "Food Hub",
+  "description": "Red social local de Food Hub — comparte tu foto e Instagram.",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "orientation": "portrait"
+}
