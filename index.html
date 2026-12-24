@@ -1417,7 +1417,7 @@
             email_private: email,
             phone_private: phone || null,
             likes: 0,
-            status: 'approved',
+            status: 'pending',
             expires_at: expiresAt
           });
 
@@ -1425,8 +1425,8 @@
 
         e.target.reset();
         resetPhotoSelection();
-        setStatus(formStatus, '¡Listo! Ya estás en el Food Hub Feed 🎉', 'success');
-        showToast('Tu foto fue publicada en el feed');
+        setStatus(formStatus, 'Recibimos tu foto. Aparecerá en el feed después de revisión.', 'success');
+        showToast('Tu foto fue enviada para revisión');
         await loadFeed();
       } catch (err) {
         console.error('Error publicando perfil:', err);
