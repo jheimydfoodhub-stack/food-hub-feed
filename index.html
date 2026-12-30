@@ -736,8 +736,18 @@
 
     /* Responsive */
     @media (max-width: 860px) {
+      /* Visitantes y Favoritos (Top Likes) siempre lado a lado, tambien en iPhone */
       .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .grid .card {
+        padding: 12px 10px;
+        min-width: 0;
+      }
+      .grid .feed-list {
         grid-template-columns: 1fr;
+        gap: 10px;
       }
       form#f {
         grid-template-columns: 1fr;
@@ -748,9 +758,16 @@
     }
 
     @media (max-width: 480px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
       .feed-list {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: 1fr;
         gap: 10px;
+      }
+      .grid h2 {
+        font-size: 17px;
       }
       .card {
         padding: 16px;
