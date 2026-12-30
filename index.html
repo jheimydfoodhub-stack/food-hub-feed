@@ -865,7 +865,7 @@
     <section class="grid" aria-label="Muro de perfiles">
       <div class="card">
         <h2>
-          <span>Visitantes de hoy</span>
+          <span>Visitantes Hoy</span>
           <span id="recentCount" class="count-pill">0</span>
         </h2>
         <div id="recent" class="feed-list"></div>
@@ -1209,6 +1209,67 @@
       }
     }
 
+
+    // Visitantes Hoy: reales primero (orden de llegada), reciclados despues,
+    // seed solo para tapar el vacio y con swap diario. Si hay mas de 50
+    // reales disponibles, maximo 10% seed en la lista de 50.
+    function isSeedProfile(profile) {
+      return normalizeIgHandle(profile?.instagram).toLowerCase() === 'anonymousfollower';
+    }
+
+    function buildVisitorsList(rows, todayKey, maxItems = CONFIG.MAX_TODAY_ITEMS) {
+      const approved = Array.isArray(rows) ? rows : [];
+      const byArrival = (a, b) => new Date(a.created_at) - new Date(b.created_at);
+
+      // Reales de hoy en orden de llegada; una sola tarjeta por usuario.
+      const seenReal = new Set();
+      const todayReal = approved
+        .filter(r => !isSeedProfile(r) && getLocalDateKey(r.created_at) === todayKey)
+        .sort(byArrival)
+        .filter(r => {
+          const handle = normalizeIgHandle(r.instagram).toLowerCase();
+          if (!handle || seenReal.has(handle)) return false;
+          seenReal.add(handle);
+          return true;
+        });
+
+      // Si hoy no llena, reciclar reales de dias anteriores: dia mas
+      // reciente primero y, dentro de cada dia, orden de llegada.
+      const recycledReal = approved
+        .filter(r => !isSeedProfile(r) && getLocalDateKey(r.created_at) !== todayKey)
+        .sort((a, b) => {
+          const dayA = getLocalDateKey(a.created_at);
+          const dayB = getLocalDateKey(b.created_at);
+          return dayA === dayB ? byArrival(a, b) : dayB.localeCompare(dayA);
+        })
+        .filter(r => {
+          const handle = normalizeIgHandle(r.instagram).toLowerCase();
+          if (!handle || seenReal.has(handle)) return false;
+          seenReal.add(handle);
+          return true;
+        });
+
+      const real = [...todayReal, ...recycledReal];
+
+      // Swap diario determinista: cada dia empieza en otro punto del pool
+      // seed (orden estable por llegada/id), sin repetir dentro del dia.
+      const seedPool = approved
+        .filter(isSeedProfile)
+        .sort((a, b) => byArrival(a, b) || String(a.id).localeCompare(String(b.id)));
+      const dayNumber = Math.floor(Date.parse(todayKey + 'T00:00:00Z') / 86400000);
+      const seedOffset = seedPool.length ? ((dayNumber % seedPool.length) + seedPool.length) % seedPool.length : 0;
+      const rotatedSeed = seedPool.map((_, i) => seedPool[(seedOffset + i) % seedPool.length]);
+
+      let realSlots = Math.min(real.length, maxItems);
+      let seedSlots = Math.min(rotatedSeed.length, maxItems - realSlots);
+      if (real.length > maxItems) {
+        // Con mas de 50 reales disponibles: seed maximo 10% de la lista.
+        seedSlots = Math.min(rotatedSeed.length, Math.floor(maxItems * 0.10));
+        realSlots = maxItems - seedSlots;
+      }
+      return [...real.slice(0, realSlots), ...rotatedSeed.slice(0, seedSlots)];
+    }
+
     // Cargar muro desde Supabase (vista pública public_profiles)
     async function loadFeed() {
       if (!supabaseClient) {
@@ -1219,21 +1280,18 @@
       }
 
       try {
-        // Visitantes de hoy (hasta 50, rellenando con aprobados anteriores si hoy < 50)
+        // Visitantes Hoy: traer pool amplio para priorizar reales de hoy,
+        // reciclar reales anteriores y rotar seed sin opacar a los reales.
         const { data: recentRows, error: recentErr } = await supabaseClient
           .from('public_profiles')
           .select('id, instagram, photo_url, likes, status, created_at, expires_at')
           .eq('status', 'approved')
           .order('created_at', { ascending: false })
-          .limit(CONFIG.MAX_TODAY_ITEMS * 2);
+          .limit(1000);
 
         if (recentErr) throw recentErr;
 
-        const todayKey = getLocalDateKey();
-        const rows = Array.isArray(recentRows) ? recentRows : [];
-        const todayOnly = rows.filter(r => getLocalDateKey(r.created_at) === todayKey);
-        const older = rows.filter(r => getLocalDateKey(r.created_at) !== todayKey);
-        const combinedRecent = [...todayOnly, ...older].slice(0, CONFIG.MAX_TODAY_ITEMS);
+        const combinedRecent = buildVisitorsList(recentRows, getLocalDateKey());
 
         // Top Likes histórico DESC
         const { data: topRows, error: topErr } = await supabaseClient
